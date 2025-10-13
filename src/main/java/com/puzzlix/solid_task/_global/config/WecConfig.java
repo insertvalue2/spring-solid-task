@@ -16,7 +16,7 @@ public class WecConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(jwtInterceptor)
                 .addPathPatterns("/api/**")
-                .excludePathPatterns("/api/users/signup", "/api/users/login", "/h2-console/**");
+                .excludePathPatterns("/api/users/signup", "/api/users/login/**", "/h2-console/**");
     }
 }
 
