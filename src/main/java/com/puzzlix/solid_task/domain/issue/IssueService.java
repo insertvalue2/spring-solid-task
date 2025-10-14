@@ -107,6 +107,7 @@ public class IssueService {
     // 모든 이슈 조회
     @Transactional(readOnly = true)
     public List<Issue> findIssues() {
+        // DTO 생성해서 controller 던지면 됨
         return issueRepository.findAll();
     }
 
