@@ -13,15 +13,34 @@ import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
+@RequestMapping("/api/issues")
 public class IssueController {
 
     private final IssueService issueService;
 
     /**
+     * 이슈 수정 API
+     * PUT /api/issues/{id}
+     */
+    @PutMapping("/{id}")
+    public ResponseEntity<CommonResponseDto<IssueResponse.FindById>> updateIssue(
+            @PathVariable(name = "id") Long id,
+            @RequestBody IssueRequest.Update request) {
+
+        Issue issue =  issueService.updateIssue(id, request);
+        IssueResponse.FindById findByIdDto = new IssueResponse.FindById(issue);
+        return ResponseEntity
+                .ok(CommonResponseDto.success(findByIdDto,
+                        "이슈가 성공작으로 변경 되었습니다"));
+    }
+
+
+
+    /**
      * 이슈 생성 API
      * POST /api/issues
      */
-    @PostMapping("/api/issues")
+    @PostMapping
     public ResponseEntity<CommonResponseDto<Issue>> createIssue(@RequestBody IssueRequest.Create request) {
 
         Issue createdIssue = issueService.createIssue(request);
@@ -34,7 +53,7 @@ public class IssueController {
      * 이슈 목록 조회 API
      * GET /api/issues
      */
-    @GetMapping("/api/issues")
+    @GetMapping
     public ResponseEntity<CommonResponseDto<List<IssueResponse.FindAll>>> getIssues() {
         // 서비스에서 조회 요청
         List<Issue> issues = issueService.findIssues();
