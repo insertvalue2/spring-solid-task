@@ -1,5 +1,7 @@
 package com.puzzlix.solid_task._global.config.jwt;
 
+import com.puzzlix.solid_task.domain.user.Role;
+import com.puzzlix.solid_task.domain.user.User;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -29,12 +31,13 @@ public class JwtTokenProvider {
         this.validityInMilliseconds = validityInMilliseconds;
     }
 
-    public String createToken(String email) {
+    public String createToken(User user) {
         Date now = new Date();
         Date validity = new Date(now.getTime() + validityInMilliseconds);
         // 속성 조사해 보기
         return Jwts.builder()
-                .subject(email)
+                .subject(user.getEmail())
+                .claim("role", user.getRole().name())
                 .issuedAt(now)
                 .expiration(validity)
                 .signWith(key)
@@ -70,6 +73,12 @@ public class JwtTokenProvider {
      */
     public String getSubject(String token) {
         return parseClaims(token).getSubject();
+    }
+
+    // 5분 ROLE 메서드 만들어 주세요  getRole
+    public Role getRole(String token) {
+        String roleStr = parseClaims(token).get("role", String.class);
+        return Role.valueOf(roleStr); // ---> 스트링 값에 맞는 USER, ADMIN
     }
 
     /**

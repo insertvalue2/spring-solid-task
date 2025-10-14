@@ -3,6 +3,7 @@ package com.puzzlix.solid_task.domain.issue;
 import com.puzzlix.solid_task.domain.issue.dto.IssueRequest;
 import com.puzzlix.solid_task.domain.project.Project;
 import com.puzzlix.solid_task.domain.project.ProjectRepository;
+import com.puzzlix.solid_task.domain.user.Role;
 import com.puzzlix.solid_task.domain.user.User;
 import com.puzzlix.solid_task.domain.user.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -22,11 +23,37 @@ public class IssueService {
     private final UserRepository userRepository;
     private final ProjectRepository projectRepository;
 
-    public Issue updateIssue(Long issueId, IssueRequest.Update request) {
+    public Issue updateIssueStatus(Long issueId, IssueStatus status, String requestUserEmail, Role userRole) {
+        // 인가 처리
         Issue issue = issueRepository.findById(issueId)
                 .orElseThrow(() -> new NoSuchElementException("해당 ID의 이슈를 찾을 수 없습니다"));
 
-        // 넘어온 값이 담당자 할당 여부에 따로 분기 처리 되어야 함
+        // 관리자가 아니거나 담당자가 아니면 상태를 변경 못함
+        if(userRole != Role.ADMIN && !issue.getAssignee().getEmail().equals(requestUserEmail)) {
+            throw new SecurityException("이슈 상태를 변경할 권한이 없습니다");
+        }
+        // 더티 체킹 사용
+        issue.setIssueStatus(status);
+        return issue;
+    }
+
+
+    public Issue updateIssue(Long issueId, IssueRequest.Update request, String requestUserEmail) {
+
+        User requestUser = userRepository.findByEmail(requestUserEmail)
+                .orElseThrow(() -> new NoSuchElementException("요청한 사용자를 찾을 수 없습니다"));
+
+        Issue issue = issueRepository.findById(issueId)
+                .orElseThrow(() -> new NoSuchElementException("해당 ID의 이슈를 찾을 수 없습니다"));
+
+        // 인가 처리 -> 관리자라면 수정 가능 하게 변경하자.
+        // 인가 로직
+        boolean isAdmin = requestUser.getRole() == Role.ADMIN;
+        boolean isReporter = requestUser.getId().equals(issue.getReporter().getId());
+        if(isAdmin == false && isReporter == false) {
+            throw new SecurityException("이슈를 수정할 권한이 없습니다.");
+        }
+
         if(request.getAssigneeId() != null) {
             User assignee = userRepository.findById(request.getAssigneeId())
                     .orElseThrow(() -> new NoSuchElementException("해당 ID에 담당자를 찾을 수 없습니다"));
@@ -44,13 +71,17 @@ public class IssueService {
         // 트랜잭션이 끝날 때 변경된 내용이 DB 에 자동으로 반영 된다.
         return issue;
     }
+    // 인가 처리 (보고자, 관라자만 삭제 가능)
+    public void deleteIssue(Long issueId, String requestUserEmail, Role userRole) {
+        Issue issue = issueRepository.findById(issueId)
+                .orElseThrow(() -> new NoSuchElementException("해당 하는 ID의 이슈를 찾을 수 없습니다"));
 
-    public void deleteIssue(Long issueId) {
-        if(!issueRepository.existsById(issueId)) {
-            throw new NoSuchElementException("해당 ID의 이슈를 찾을 수 없습니다");
+        if(userRole != Role.ADMIN && !issue.getReporter().getEmail().equals(requestUserEmail)) {
+            throw new SecurityException("삭제 할 권한이 없습니다");
         }
-        // 추후 고민...
+        
         issueRepository.deleteById(issueId);
+        // requestUserEmail 이력 관리 ( 누가 삭제했는지 관리 가능)
     }
 
 
